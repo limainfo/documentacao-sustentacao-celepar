@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:${POSTGRES_TAG:?Defina POSTGRES_TAG no .env}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?Defina SONAR_DB_PASSWORD}
+      POSTGRES_DB: sonarqube
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonarqube"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  sonarqube:
+    image: sonarqube:${SONAR_TAG:?Defina SONAR_TAG no .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?Defina SONAR_DB_PASSWORD}
+    volumes:
+      - sonardata:/opt/sonarqube/data
+      - sonarlogs:/opt/sonarqube/logs
+      - sonarextensions:/opt/sonarqube/extensions
+volumes:
+  pgdata:
+  sonardata:
+  sonarlogs:
+  sonarextensions:
